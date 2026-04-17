@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チップ計算機 — AT / CZ</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --at: #D4351C;
+  --cz: #174EAB;
+  --bg: #F5F3EE;
+  --card: #FAFAF8;
+  --border: #E2DED6;
+  --text: #1A1916;
+  --muted: #7A7670;
+  --accent: #D4351C;
+  --coin-gold: #C89B3C;
+  --coin-silver: #8A9199;
+  --coin-copper: #9E5C2E;
+  --jpy: #2D6A4F;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 2rem 1rem 4rem;
+}
+
+.container {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+header {
+  margin-bottom: 2.5rem;
+  text-align: center;
+}
+
+header h1 {
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+header p {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 0.4rem;
+  font-family: 'DM Mono', monospace;
+}
+
+.country-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #EDEAE3;
+  border-radius: 14px;
+  padding: 5px;
+  gap: 4px;
+  margin-bottom: 1.5rem;
+}
+
+.country-btn {
+  padding: 12px;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  font-family: 'Syne', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.country-btn.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.country-btn[data-c="AT"].active { color: var(--at); }
+.country-btn[data-c="CZ"].active { color: var(--cz); }
+
+.flag { font-size: 1.1rem; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 8px;
+}
+
+.amount-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.currency-sym {
+  font-family: 'DM Mono', monospace;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--muted);
+  min-width: 28px;
+}
+
+.amount-input {
+  flex: 1;
+  font-family: 'DM Mono', monospace;
+  font-size: 2rem;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  outline: none;
+  width: 100%;
+}
+
+.amount-input::placeholder { color: #C8C4BC; }
+.amount-input::-webkit-inner-spin-button { display: none; }
+
+.pct-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.pct-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.78rem;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.pct-btn.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.result-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.result-row:last-child { border-bottom: none; }
+
+.result-row .rl { font-size: 0.82rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+.result-row .rv {
+  font-family: 'DM Mono', monospace;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.result-row.highlight .rv {
+  font-size: 1.5rem;
+  color: var(--text);
+}
+
+.jpy-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  background: #E8F5EE;
+  color: var(--jpy);
+  padding: 2px 7px;
+  border-radius: 100px;
+  margin-left: 8px;
+  border: 1px solid #C3E0CF;
+}
+
+.shout {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+  background: #FFFBE6;
+  border: 1px solid #EED97A;
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: #7A6200;
+  line-height: 1.6;
+  display: flex;
+  gap: 8px;
+}
+.shout-icon { flex-shrink: 0; }
+
+.coins-title {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 10px;
+}
+
+.coin-list { display: flex; flex-direction: column; gap: 7px; }
+
+.coin-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.coin-disc {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  flex-shrink: 0;
+  border: 2px solid rgba(0,0,0,0.12);
+}
+
+.coin-disc.gold     { background: #E8C55A; color: #5A3E00; }
+.coin-disc.silver   { background: #C8D0D8; color: #2A3540; }
+.coin-disc.copper   { background: #C07848; color: #fff; }
+.coin-disc.bicolor  { background: linear-gradient(135deg, #E8C55A 50%, #C8D0D8 50%); color: #333; }
+
+.coin-name { font-size: 0.85rem; font-weight: 600; color: var(--text); }
+.coin-desc { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+.coin-qty  { font-family: 'DM Mono', monospace; font-size: 0.85rem; font-weight: 500; color: var(--muted); margin-left: auto; }
+
+.empty {
+  text-align: center;
+  padding: 2.5rem 0;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem;
+}
+
+footer {
+  text-align: center;
+  margin-top: 2rem;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem;
+  color: #B8B4AC;
+}
+
+.fade-in { animation: fi .2s ease; }
+@keyframes fi { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>チップ計算機</h1>
+    <p>🇦🇹 Austria · 🇨🇿 Czech Republic</p>
+  </header>
+
+  <div class="country-toggle">
+    <button class="country-btn active" data-c="AT" onclick="setCountry('AT')">
+      <span class="flag">🇦🇹</span> オーストリア
+    </button>
+    <button class="country-btn" data-c="CZ" onclick="setCountry('CZ')">
+      <span class="flag">🇨🇿</span> チェコ
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="label">会計金額</div>
+    <div class="amount-wrap">
+      <span class="currency-sym" id="cur-sym">€</span>
+      <input class="amount-input" type="number" id="amount" placeholder="0" min="0" step="0.01" oninput="calc()">
+    </div>
+    <div class="pct-row" id="pct-row"></div>
+  </div>
+
+  <div id="output"></div>
+
+  <footer>※ JPY参考レート: 1 EUR ≈ 163円 / 1 CZK ≈ 6.7円（2026年4月頃）</footer>
+</div>
+
+<script>
+const JPY_RATE = { AT: 163, CZ: 6.7 };
+
+const DATA = {
+  AT: {
+    sym: '€', decimals: 2, rates: [5,10,15], defaultRate: 10,
+    howto: '伝票が来たら「○○ユーロで」とチップ込みの合計を口頭で伝え、お釣りを受け取らない。カード払いは端末でチップ額を入力できることも。',
+    coins: [
+      { val:0.01, name:'1セント',  desc:'銅色・最小',     cls:'copper'  },
+      { val:0.02, name:'2セント',  desc:'銅色',           cls:'copper'  },
+      { val:0.05, name:'5セント',  desc:'銅色・大きめ',   cls:'copper'  },
+      { val:0.10, name:'10セント', desc:'金色・小',       cls:'gold'    },
+      { val:0.20, name:'20セント', desc:'金色・中',       cls:'gold'    },
+      { val:0.50, name:'50セント', desc:'金色・大',       cls:'gold'    },
+      { val:1.00, name:'1ユーロ',  desc:'バイカラー（外:銀 内:金）', cls:'bicolor' },
+      { val:2.00, name:'2ユーロ',  desc:'バイカラー（外:金 内:銀）・最大', cls:'bicolor' },
+    ]
+  },
+  CZ: {
+    sym: 'Kč', decimals: 0, rates: [5,10,15], defaultRate: 10,
+    howto: '現金払いなら「○○コルナで」とチップ込み合計を伝えてお釣りを受け取らない。テーブルに置かずに直接渡すのがマナー。カード払いは端末でチップを追加入力。',
+    coins: [
+      { val:1,  name:'1コルナ',  desc:'銀色・小',   cls:'silver' },
+      { val:2,  name:'2コルナ',  desc:'銀色',       cls:'silver' },
+      { val:5,  name:'5コルナ',  desc:'銀色・大',   cls:'silver' },
+      { val:10, name:'10コルナ', desc:'金色・小',   cls:'gold'   },
+      { val:20, name:'20コルナ', desc:'金色',       cls:'gold'   },
+      { val:50, name:'50コルナ', desc:'金色・最大', cls:'gold'   },
+    ]
+  }
+};
+
+let country = 'AT', rate = 10;
+
+function setCountry(c) {
+  country = c;
+  rate = DATA[c].defaultRate;
+  document.querySelectorAll('.country-btn').forEach(b => b.classList.toggle('active', b.dataset.c === c));
+  document.getElementById('cur-sym').textContent = DATA[c].sym;
+  document.getElementById('amount').value = '';
+  renderPct(); calc();
+}
+
+function renderPct() {
+  const row = document.getElementById('pct-row');
+  row.innerHTML = DATA[country].rates.map(r =>
+    `<button class="pct-btn${r===rate?' active':''}" onclick="setPct(${r})">${r}%</button>`
+  ).join('');
+}
+
+function setPct(r) { rate = r; renderPct(); calc(); }
+
+function fmt(v, dec) {
+  return dec === 0 ? Math.round(v).toLocaleString('ja-JP') : v.toFixed(dec);
+}
+
+function toJpy(v, c) {
+  const jpy = Math.round(v * JPY_RATE[c]);
+  return '≈ ¥' + jpy.toLocaleString('ja-JP');
+}
+
+function makeCoinBreakdown(amount, coins, decimals) {
+  const factor = decimals === 0 ? 1 : 100;
+  const cents = Math.round(amount * factor);
+  const sorted = [...coins].sort((a,b) => b.val - a.val);
+  let rem = cents;
+  const res = [];
+  for (const c of sorted) {
+    const cv = Math.round(c.val * factor);
+    const qty = Math.floor(rem / cv);
+    if (qty > 0) { res.push({ coin: c, qty }); rem -= qty * cv; }
+    if (rem <= 0) break;
+  }
+  return res;
+}
+
+function calc() {
+  const d = DATA[country];
+  const raw = parseFloat(document.getElementById('amount').value) || 0;
+  const out = document.getElementById('output');
+  if (!raw) { out.innerHTML = '<div class="empty">金額を入力してください</div>'; return; }
+
+  const tip = raw * rate / 100;
+  const total = raw + tip;
+  const dec = d.decimals;
+  const rtip = dec === 0 ? Math.round(tip) : Math.round(tip*100)/100;
+  const rtotal = dec === 0 ? Math.round(total) : Math.round(total*100)/100;
+  const sym = d.sym;
+
+  const breakdown = makeCoinBreakdown(rtip, d.coins, dec);
+  const coinItems = breakdown.map(b => `
+    <div class="coin-item">
+      <div class="coin-disc ${b.coin.cls}">${b.coin.val < 1 ? (b.coin.val*100)+'c' : b.coin.val}</div>
+      <div>
+        <div class="coin-name">${b.coin.name}</div>
+        <div class="coin-desc">${b.coin.desc}</div>
+      </div>
+      <div class="coin-qty">× ${b.qty}</div>
+    </div>`).join('');
+
+  out.className = 'fade-in';
+  out.innerHTML = `
+    <div class="card">
+      <div class="result-grid">
+        <div class="result-row">
+          <span class="rl">会計</span>
+          <span class="rv">${sym}${fmt(raw,dec)} <span class="jpy-badge">${toJpy(raw,country)}</span></span>
+        </div>
+        <div class="result-row highlight">
+          <span class="rl">チップ（${rate}%）</span>
+          <span class="rv">${sym}${fmt(rtip,dec)} <span class="jpy-badge">${toJpy(rtip,country)}</span></span>
+        </div>
+        <div class="result-row">
+          <span class="rl">合計（口頭で伝える額）</span>
+          <span class="rv">${sym}${fmt(rtotal,dec)} <span class="jpy-badge">${toJpy(rtotal,country)}</span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="shout">
+        <span class="shout-icon">💬</span>
+        <span>${d.howto}</span>
+      </div>
+    </div>
+
+    ${breakdown.length ? `
+    <div class="card">
+      <div class="coins-title">おすすめの硬貨の組み合わせ</div>
+      <div class="coin-list">${coinItems}</div>
+    </div>` : ''}
+  `;
+}
+
+renderPct();
+</script>
+</body>
+</html>
